@@ -2691,37 +2691,23 @@ int mbedtls_hardclock_poll(void* data, unsigned char* output, size_t len, size_t
 #endif  //MBEDTLS_ENTROPY_HARDWARE_ALT
 
 #ifdef MBEDTLS_PLATFORM_GMTIME_R_ALT
-static bool log_gmtime_alt = true;
-struct tm* cvt_date(char const* date, char const* time, struct tm* t);
-struct tm* cvt_date(char const* date, char const* time, struct tm* t)
+
+struct tm* mbedtls_platform_gmtime_r(
+    const mbedtls_time_t* tt,
+    struct tm* tm_buf)
 {
-	char s_month[5];
-	int year;
-	static const char month_names[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
-	sscanf(date, "%s %d %d", s_month, &t->tm_mday, &year);
-	sscanf(time, "%2d %*c %2d %*c %2d", &t->tm_hour, &t->tm_min, &t->tm_sec);
-	// Find where is s_month in month_names. Deduce month value.
-	t->tm_mon = (strstr(month_names, s_month) - month_names) / 3;
-	t->tm_year = year - 1900;
-	return t;
+    (void)tt;
+
+    if (!TIME_IsTimeSynced()) {
+        return NULL;
+    }
+
+    time_t devTime = (time_t)TIME_GetCurrentTimeWithoutOffset();
+
+    return gmtime_r(&devTime, tm_buf);
 }
-struct tm* mbedtls_platform_gmtime_r(const mbedtls_time_t* tt, struct tm* tm_buf) {
-	// If time not synced return compile time
-	struct tm* ltm;
-	if (!TIME_IsTimeSynced()) {	
-		ltm = cvt_date(__DATE__, __TIME__, tm_buf);
-		if (log_gmtime_alt) {
-			addLogAdv(LOG_INFO, LOG_FEATURE_MQTT, "MBEDTLS: TIME not synchronized. Using compile time: %04d/%02d/%02d %02d:%02d:%02d",
-				ltm->tm_year + 1900, ltm->tm_mon + 1, ltm->tm_mday, ltm->tm_hour, ltm->tm_min, ltm->tm_sec);
-			log_gmtime_alt = false; 
-		}			
-		return ltm;
-	}
-	time_t devTime;
-	devTime=(time_t)TIME_GetCurrentTime();
-	return gmtime_r((time_t*)&devTime, tm_buf);
-}
-#endif  //MBEDTLS_PLATFORM_GMTIME_R_ALT
+
+#endif
 
 
 #if ALTCP_MBEDTLS_DEBUG
