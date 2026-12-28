@@ -59,3 +59,20 @@ BERRY_SRCPATH = $(OBK_DIR)/../libraries/berry/src
 include $(OBK_DIR)/../libraries/berry.mk
 
 APP_C += $(BERRY_SRC_C)
+# BK7238 experimental TLS build
+
+ifeq ($(CFG_SOC_NAME),7)
+
+CCFLAGS += -DLWIP_ALTCP=1
+CCFLAGS += -DLWIP_ALTCP_TLS=1
+CCFLAGS += -DLWIP_ALTCP_TLS_MBEDTLS=1
+CCFLAGS += -DMEMP_NUM_ALTCP_PCB=4
+
+SRC_LWIP_C += ./beken378/func/lwip_intf/lwip-2.1.3/src/core/altcp.c
+SRC_LWIP_C += ./beken378/func/lwip_intf/lwip-2.1.3/src/core/altcp_alloc.c
+SRC_LWIP_C += ./beken378/func/lwip_intf/lwip-2.1.3/src/core/altcp_tcp.c
+
+SRC_LWIP_C += ./beken378/func/lwip_intf/lwip-2.1.3/src/apps/altcp_tls/altcp_tls_mbedtls.c
+SRC_LWIP_C += ./beken378/func/lwip_intf/lwip-2.1.3/src/apps/altcp_tls/altcp_tls_mbedtls_mem.c
+
+endif
