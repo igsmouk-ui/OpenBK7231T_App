@@ -78,3 +78,9 @@ jobs:
 
           echo "=== FIRMWARE SIZE ==="
           ls -lh output/tls_probe_${{ github.run_number }}/
+      - name: Upload experimental firmware
+        uses: actions/upload-artifact@v6
+        with:
+          name: OpenBK7238_TLS_TEST
+          path: output/tls_probe_${{ github.run_number }}/
+          if-no-files-found: error
