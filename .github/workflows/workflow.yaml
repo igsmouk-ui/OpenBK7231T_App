@@ -26,7 +26,8 @@ jobs:
 
           sed -i 's/\btls_malloc\b/obk_tls_malloc/g' "$FILE"
           sed -i 's/\btls_free\b/obk_tls_free/g' "$FILE"
-
+          sed -i '/mbedtls_platform_set_calloc_free(&obk_tls_malloc, &obk_tls_free);/d' "$FILE"
+          
       - name: Enable TLS hostname verification
         run: |
           python3 - <<'PY'
