@@ -1326,12 +1326,14 @@ static int MQTT_do_connect(mqtt_client_t* client)
 	mqtt_clientID = CFG_GetMQTTClientId();
 	mqtt_port = CFG_GetMQTTPort();
 #if MQTT_USE_TLS
-	mqtt_use_tls = CFG_GetMQTTUseTls();
-	#if defined(PLATFORM_BK7238)
-if (!mqtt_use_tls || !mqtt_verify_tls_cert) {
-    addLogAdv(LOG_INFO, LOG_FEATURE_MQTT, "MQTT blocked: verified TLS required");
-    return 0;
-}
+    mqtt_use_tls = CFG_GetMQTTUseTls();
+    mqtt_verify_tls_cert = CFG_GetMQTTVerifyTlsCert();
+
+#if defined(PLATFORM_BK7238)
+    if (!mqtt_use_tls || !mqtt_verify_tls_cert) {
+        addLogAdv(LOG_INFO, LOG_FEATURE_MQTT, "MQTT blocked: verified TLS required");
+        return 0;
+    }
 #endif
 #endif
 
@@ -1450,10 +1452,12 @@ if (!mqtt_use_tls || !mqtt_verify_tls_cert) {
     addLogAdv(LOG_INFO, LOG_FEATURE_MQTT, "MQTT blocked: CA certificate missing");
     return 0;
 }
-			if (ca) {
-				free(ca);
-				ca = NULL;
-			}
+			mqtt_client_info.tls_config = altcp_tls_create_config_client(ca, ca_len);
+
+if (ca) {
+    free(ca);
+    ca = NULL;
+}
 			if (mqtt_client_info.tls_config) {				
 #if ALTCP_MBEDTLS_DEBUG
 				mbedtls_ssl_conf_verify(&mqtt_client_info.tls_config->conf, mbedtls_verify_cb, NULL);
