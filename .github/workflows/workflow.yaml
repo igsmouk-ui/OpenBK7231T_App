@@ -68,3 +68,13 @@ jobs:
 
       - name: Build BK7238
         run: make APP_VERSION=tls_probe_${{ github.run_number }} APP_NAME=OpenBK7238 VARIANT=default OpenBK7238
+      - name: Check TLS diagnostics
+        run: |
+          echo "=== RANDOM GENERATOR ==="
+          grep -R -n -E 'bk_rand[[:space:]]*\(' \
+            --include="*.c" \
+            --include="*.h" \
+            sdk/beken_freertos_sdk/beken378 | head -n 100
+
+          echo "=== FIRMWARE SIZE ==="
+          ls -lh output/tls_probe_${{ github.run_number }}/
