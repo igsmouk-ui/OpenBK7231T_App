@@ -27,5 +27,44 @@ jobs:
           sed -i 's/\btls_malloc\b/obk_tls_malloc/g' "$FILE"
           sed -i 's/\btls_free\b/obk_tls_free/g' "$FILE"
 
+      - name: Enable TLS hostname verification
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("sdk/beken_freertos_sdk/beken378/func/lwip_intf/lwip-2.1.3/src/apps/mqtt/mqtt.c")
+          code = path.read_text()
+
+          old = '#include "lwip/altcp_tls.h"'
+          new = old + '\n#include "mbedtls/ssl.h"\nextern const char *CFG_GetMQTTHost(void);'
+
+          assert old in code
+          code = code.replace(old, new, 1)
+
+          marker = "  /* Set arg pointer for callbacks */"
+
+          patch = """
+          #if LWIP_ALTCP && LWIP_ALTCP_TLS
+            if (client_info->tls_config) {
+              mbedtls_ssl_context *ssl =
+                (mbedtls_ssl_context *)altcp_tls_context(client->conn);
+              const char *hostname = CFG_GetMQTTHost();
+
+              if (!ssl || !hostname || !hostname[0] ||
+                  mbedtls_ssl_set_hostname(ssl, hostname) != 0) {
+                err = ERR_VAL;
+                goto tcp_fail;
+              }
+            }
+          #endif
+
+          """
+
+          assert marker in code
+          code = code.replace(marker, patch + marker, 1)
+
+          path.write_text(code)
+          PY
+
       - name: Build BK7238
         run: make APP_VERSION=tls_probe_${{ github.run_number }} APP_NAME=OpenBK7238 VARIANT=default OpenBK7238
