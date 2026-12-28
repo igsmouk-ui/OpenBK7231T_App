@@ -2649,7 +2649,7 @@ bool MQTT_IsReady() {
 
 #endif // ENABLE_MQTT
 #if MQTT_USE_TLS
-#ifdef MBEDTLS_ENTROPY_HARDWARE_ALT
+#if defined(MBEDTLS_ENTROPY_HARDWARE_ALT) && !defined(PLATFORM_BK7238)
 #include "fake_clock_pub.h"
 #include "mbedtls/error.h"
 int mbedtls_hardware_poll(void* data, unsigned char* output, size_t len, size_t* olen) {
