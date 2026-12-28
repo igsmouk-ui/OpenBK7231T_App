@@ -97,3 +97,12 @@ endif
 ifeq ($(CFG_SOC_NAME),7)
 CCFLAGS += -DMQTT_USE_TLS=1
 endif
+# TLS certificate date verification
+
+ifeq ($(CFG_SOC_NAME),7)
+
+CCFLAGS += -DMBEDTLS_HAVE_TIME
+CCFLAGS += -DMBEDTLS_HAVE_TIME_DATE
+CCFLAGS += -DMBEDTLS_PLATFORM_GMTIME_R_ALT
+
+endif
