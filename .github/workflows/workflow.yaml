@@ -16,12 +16,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Build BK7238
-        run: make APP_VERSION=baseline_${{ github.run_number }} APP_NAME=OpenBK7238 VARIANT=default OpenBK7238
+      - name: Prepare SDK
+        run: |
+          git submodule update --init --recursive --depth=1 sdk/beken_freertos_sdk
 
-      - name: Upload firmware
-        uses: actions/upload-artifact@v6
-        with:
-          name: OpenBK7238
-          path: output/baseline_${{ github.run_number }}/
-          if-no-files-found: error
+      - name: Fix TLS memory functions
+        run: |
+          FILE=sdk/beken_freertos_sdk/beken378/func/lwip_intf/lwip-2.1.3/src/apps/altcp_tls/altcp_tls_mbedtls_mem.c
+
+          sed -i 's/\btls_malloc\b/obk_tls_malloc/g' "$FILE"
+          sed -i 's/\btls_free\b/obk_tls_free/g' "$FILE"
+
+      - name: Build BK7238
+        run: make APP_VERSION=tls_probe_${{ github.run_number }} APP_NAME=OpenBK7238 VARIANT=default OpenBK7238
