@@ -449,19 +449,26 @@ void LN882H_ApplyPowerSave(int bOn);
 #define SSID_USE_SSID1  0
 #define SSID_USE_SSID2  1
 static int g_SSIDactual = SSID_USE_SSID1;       // -1 not initialized,  0=SSID1 1=SSID2
-static int g_SSIDSwitchAfterTry = 3;// switch to opposite SSID after
+static int g_SSIDSwitchAfterTry = 1;// switch to opposite SSID after one attempted connection
 static int g_SSIDSwitchCnt = 0;     // switch counter
+#endif
+
+#if ALLOW_SSID2
+static bool Main_HasAlternateWiFi(void) {
+	return CFG_GetWiFiSSID2()[0] != 0 && CFG_GetWiFiSSID()[0] != 0 &&
+		strcmp(CFG_GetWiFiSSID(), CFG_GetWiFiSSID2()) != 0;
+}
 #endif
 
 void CheckForSSID12_Switch() {
 #if ALLOW_SSID2
 	// nothing to do if SSID2 is unset 
-	if (CFG_GetWiFiSSID2()[0] == 0) return;
+	if (!Main_HasAlternateWiFi()) return;
 	if (g_SSIDSwitchCnt++ < g_SSIDSwitchAfterTry) {
 		ADDLOGF_INFO("WiFi SSID: waiting for SSID switch %d/%d (using SSID%d)", g_SSIDSwitchCnt, g_SSIDSwitchAfterTry, g_SSIDactual+1);
 		return;
 	}
-	g_SSIDSwitchCnt = 0;
+	g_SSIDSwitchCnt = 1; // count the attempt on the newly selected SSID
 	g_SSIDactual ^= 1;	// toggle SSID 
 	ADDLOGF_INFO("WiFi SSID: switching to SSID%i", g_SSIDactual + 1);
 	if(CFG_HasFlag(OBK_FLAG_WIFI_ENHANCED_FAST_CONNECT)) HAL_DisableEnhancedFastConnect();
@@ -509,7 +516,11 @@ void Main_OnWiFiStatusChange(int code)
 	{
 	case WIFI_STA_CONNECTING:
 		g_bHasWiFiConnected = 0;
+#if ALLOW_SSID2
+		g_connectToWiFi = Main_HasAlternateWiFi() ? 25 : 120;
+#else
 		g_connectToWiFi = 120;
+#endif
 		ADDLOGF_INFO("%s - WIFI_STA_CONNECTING - %i", __func__, code);
 		break;
 	case WIFI_STA_DISCONNECTED:
@@ -529,6 +540,9 @@ void Main_OnWiFiStatusChange(int code)
 		{
 			g_connectToWiFi = 15;
 		}
+#if ALLOW_SSID2
+		if (Main_HasAlternateWiFi()) g_connectToWiFi = 3;
+#endif
 		g_bHasWiFiConnected = 0;
 		g_timeSinceLastPingReply = -1;
 		ADDLOGF_INFO("%s - WIFI_STA_DISCONNECTED - %i", __func__, code);
@@ -543,6 +557,9 @@ void Main_OnWiFiStatusChange(int code)
 		else {
 			g_connectToWiFi = 60;
 		}
+#if ALLOW_SSID2
+		if (Main_HasAlternateWiFi()) g_connectToWiFi = 5;
+#endif
 		g_bHasWiFiConnected = 0;
 		ADDLOGF_INFO("%s - WIFI_STA_AUTH_FAILED - %i", __func__, code);
 		break;
