@@ -91,6 +91,10 @@ static int g_intervalBetweenMQTTBroadcasts = 60;
 // While doing self state broadcast, it limits the number of publishes 
 // per second in order not to overload LWIP
 static int g_maxBroadcastItemsPublishedPerSecond = 1;
+
+// A7 SMART: two bounded diagnostic replies to the existing CH29 heartbeat.
+static volatile unsigned char g_a7WifiTelemetryPending = 0;
+extern const char* CFG_GetWiFiSSIDX(void);
 // interval for automatic publish of tasmota tele/sensor and tele/state
 static short g_teleState_interval = 120;
 static short g_teleSensor_interval = 3;
@@ -749,6 +753,9 @@ int channelSet(obk_mqtt_request_t* request) {
 	else {
 		iValue = atoi(argument);
 		CHANNEL_Set(channel, iValue, 0);
+		if (channel == 29 && iValue > 0) {
+			g_a7WifiTelemetryPending = 2;
+		}
 	}
 
 	// return 1 to stop processing callbacks here.
@@ -2175,8 +2182,7 @@ OBK_Publish_Result MQTT_DoItemPublish(int idx)
 		return MQTT_DoItemPublishString("mac", HAL_GetMACStr(dataStr));
 
 	case PUBLISHITEM_SELF_SSID:
-		// TODO: correct SSID
-		return MQTT_DoItemPublishString("ssid", CFG_GetWiFiSSID());
+		return MQTT_DoItemPublishString("ssid", CFG_GetWiFiSSIDX());
 
 
 	case PUBLISHITEM_SELF_DATETIME:
@@ -2355,6 +2361,7 @@ int MQTT_RunEverySecondUpdate()
 
 	if (mqtt_client == 0 || res == 0)
 	{
+		g_a7WifiTelemetryPending = 0;
 		//addLogAdv(LOG_INFO,LOG_FEATURE_MAIN, "Timer discovers disconnected mqtt %i",mqtt_loopsWithDisconnected);
 		if (OTA_GetProgress() == -1)
 		{
@@ -2419,6 +2426,13 @@ int MQTT_RunEverySecondUpdate()
 			mqtt_disconnect(mqtt_client);
 			UNLOCK_TCPIP_CORE();
 			return 1;
+		}
+
+		// Spread Wi-Fi diagnostics across ticks; no full-state broadcast.
+		if (g_a7WifiTelemetryPending) {
+			unsigned char pending = g_a7WifiTelemetryPending;
+			g_a7WifiTelemetryPending = pending - 1;
+			MQTT_DoItemPublish(pending == 2 ? PUBLISHITEM_SELF_SSID : PUBLISHITEM_SELF_RSSI);
 		}
 
 		if (CFG_HasFlag(OBK_FLAG_DO_TASMOTA_TELE_PUBLISHES)) {
